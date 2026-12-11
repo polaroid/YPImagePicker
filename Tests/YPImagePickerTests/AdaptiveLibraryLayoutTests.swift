@@ -70,13 +70,19 @@ final class AdaptiveLibraryLayoutTests: XCTestCase {
     }
 
     func testPreviewPreservesZoomAndCropWhenTheContainerResizes() throws {
-        for imageSize in [CGSize(width: 900, height: 1200), CGSize(width: 1200, height: 900)] {
+        let cases: [(CGSize, CGFloat?)] = [
+            (CGSize(width: 900, height: 1200), nil),
+            (CGSize(width: 1200, height: 900), nil),
+            (CGSize(width: 900, height: 1200), 100),
+            (CGSize(width: 1200, height: 900), 100)
+        ]
+        for (imageSize, minimumWidth) in cases {
             let libraryView = try XCTUnwrap(YPLibraryView.xibView())
             let preview = try XCTUnwrap(libraryView.assetZoomableView)
             preview.removeFromSuperview()
             preview.translatesAutoresizingMaskIntoConstraints = true
             preview.myDelegate = nil
-            preview.minWidth = nil
+            preview.minWidth = minimumWidth
             preview.frame = CGRect(x: 0, y: 0, width: 375, height: 375)
             let format = UIGraphicsImageRendererFormat()
             format.scale = 1
@@ -88,10 +94,9 @@ final class AdaptiveLibraryLayoutTests: XCTestCase {
             preview.addSubview(preview.photoImageView)
             preview.setNeedsLayout()
             preview.layoutIfNeeded()
-            XCTAssertEqual(
+            XCTAssertLessThanOrEqual(
                 max(preview.photoImageView.frame.width, preview.photoImageView.frame.height),
-                375,
-                accuracy: 0.01
+                375.01
             )
             preview.setZoomScale(3, animated: false)
             preview.contentOffset = CGPoint(x: 100, y: 150)

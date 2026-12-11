@@ -226,7 +226,7 @@ final class YPAssetZoomableView: UIScrollView {
             let assetView = isVideoMode ? videoView : photoImageView
             let oldFrame = assetView.frame
             let oldSize = assetViewportSize
-            let relativeZoom = zoomScale / minimumZoomScale
+            let previousZoom = zoomScale
             let center = CGPoint(
                 x: oldFrame.width > 0
                     ? (contentOffset.x + oldSize.width / 2 - oldFrame.minX) / oldFrame.width : 0.5,
@@ -234,7 +234,10 @@ final class YPAssetZoomableView: UIScrollView {
                     ? (contentOffset.y + oldSize.height / 2 - oldFrame.minY) / oldFrame.height : 0.5
             )
             setAssetFrame(for: assetView, with: image)
-            setZoomScale(min(maximumZoomScale, minimumZoomScale * relativeZoom), animated: false)
+            setZoomScale(
+                min(maximumZoomScale, max(minimumZoomScale, previousZoom)),
+                animated: false
+            )
             centerAssetView()
             let offset = CGPoint(
                 x: assetView.frame.minX + center.x * assetView.frame.width - bounds.width / 2,
