@@ -51,6 +51,23 @@ final class AdaptiveLibraryLayoutTests: XCTestCase {
         }
     }
 
+    func testRightToLeftLayoutKeepsPhysicalPageOffsets() {
+        let pager = YPBottomPager()
+        pager.loadViewIfNeeded()
+        pager.view.semanticContentAttribute = .forceRightToLeft
+        pager.controllers = [UIViewController(), UIViewController()]
+        for width: CGFloat in [375, 450, 400] {
+            pager.view.frame = CGRect(x: 0, y: 0, width: width, height: 600)
+            pager.view.setNeedsLayout()
+            pager.view.layoutIfNeeded()
+            pager.viewDidLayoutSubviews()
+            XCTAssertEqual(pager.controllers[0].view.frame.minX, 0, accuracy: 0.01)
+            XCTAssertEqual(pager.controllers[1].view.frame.minX, width, accuracy: 0.01)
+            pager.showPage(1, animated: false)
+            XCTAssertEqual(pager.v.scrollView.contentOffset.x, width, accuracy: 0.01)
+        }
+    }
+
     func testPreviewPreservesZoomAndCropWhenTheContainerResizes() throws {
         for imageSize in [CGSize(width: 900, height: 1200), CGSize(width: 1200, height: 900)] {
             let libraryView = try XCTUnwrap(YPLibraryView.xibView())

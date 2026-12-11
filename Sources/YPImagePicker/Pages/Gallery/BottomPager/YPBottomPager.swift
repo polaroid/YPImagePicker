@@ -71,8 +71,8 @@ open class YPBottomPager: UIViewController, UIScrollViewDelegate {
             let content = v.scrollView.contentLayoutGuide
             let viewport = v.scrollView.frameLayoutGuide
             NSLayoutConstraint.activate([
-                c.view.leadingAnchor.constraint(
-                    equalTo: previousView?.trailingAnchor ?? content.leadingAnchor
+                c.view.leftAnchor.constraint(
+                    equalTo: previousView?.rightAnchor ?? content.leftAnchor
                 ),
                 c.view.topAnchor.constraint(equalTo: content.topAnchor),
                 c.view.bottomAnchor.constraint(equalTo: content.bottomAnchor),
@@ -81,7 +81,7 @@ open class YPBottomPager: UIViewController, UIScrollViewDelegate {
             ])
             previousView = c.view
             if index == controllers.count - 1 {
-                c.view.trailingAnchor.constraint(equalTo: content.trailingAnchor).isActive = true
+                c.view.rightAnchor.constraint(equalTo: content.rightAnchor).isActive = true
             }
         }
         
