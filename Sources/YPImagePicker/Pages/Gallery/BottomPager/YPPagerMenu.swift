@@ -23,7 +23,7 @@ final class YPPagerMenu: UIView {
     var separators = [UIView]()
     
     func setUpMenuItemsConstraints() {
-        let menuItemWidth: CGFloat = UIScreen.main.bounds.width / CGFloat(menuItems.count)
+        guard !menuItems.isEmpty else { return }
         var previousMenuItem: YPMenuItem?
         for m in menuItems {
             
@@ -31,7 +31,9 @@ final class YPPagerMenu: UIView {
                 m
             )
             
-            m.fillVertically().width(menuItemWidth)
+            m.fillVertically()
+            m.widthAnchor.constraint(equalTo: widthAnchor, multiplier: 1 / CGFloat(menuItems.count))
+                .isActive = true
             if let pm = previousMenuItem {
                 pm-0-m
             } else {

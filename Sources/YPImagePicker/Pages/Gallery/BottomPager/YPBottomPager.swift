@@ -21,6 +21,7 @@ open class YPBottomPager: UIViewController, UIScrollViewDelegate {
     var v = YPBottomPagerView()
     
     var currentPage = 0
+    private var pageWidth: CGFloat = 0
     
     var currentController: UIViewController {
         return controllers[currentPage]
@@ -31,6 +32,17 @@ open class YPBottomPager: UIViewController, UIScrollViewDelegate {
         v.scrollView.delegate = self
         view = v
         v.backgroundColor = .clear
+    }
+
+    override open func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        let width = v.scrollView.bounds.width
+        guard width != pageWidth else { return }
+        pageWidth = width
+        v.scrollView.setContentOffset(
+            CGPoint(x: CGFloat(currentPage) * width, y: 0),
+            animated: false
+        )
     }
     
     public func scrollViewDidScroll(_ scrollView: UIScrollView) {
@@ -50,22 +62,31 @@ open class YPBottomPager: UIViewController, UIScrollViewDelegate {
     }
     
     func reload() {
-        let viewWidth: CGFloat = UIScreen.main.bounds.width
+        let content = v.scrollView.contentLayoutGuide
+        let viewport = v.scrollView.frameLayoutGuide
+        // Keep this a horizontal pager. A vertical content extent also changes
+        // UIKit's navigation-bar scroll-edge treatment on existing phones.
+        content.heightAnchor.constraint(equalToConstant: 0).isActive = true
+        var previousView: UIView?
         for (index, c) in controllers.enumerated() {
             c.willMove(toParent: self)
             addChild(c)
-            let x: CGFloat = CGFloat(index) * viewWidth
             v.scrollView.subviews(c.view)
             c.didMove(toParent: self)
-            c.view.left(x)
-            c.view.top(0)
-            c.view.width(viewWidth)
-            equal(heights: c.view, v.scrollView)
+            NSLayoutConstraint.activate([
+                c.view.leftAnchor.constraint(
+                    equalTo: previousView?.rightAnchor ?? content.leftAnchor
+                ),
+                c.view.topAnchor.constraint(equalTo: viewport.topAnchor),
+                c.view.widthAnchor.constraint(equalTo: viewport.widthAnchor),
+                c.view.heightAnchor.constraint(equalTo: viewport.heightAnchor)
+            ])
+            previousView = c.view
+            if index == controllers.count - 1 {
+                c.view.rightAnchor.constraint(equalTo: content.rightAnchor).isActive = true
+            }
         }
-        
-        let scrollableWidth: CGFloat = CGFloat(controllers.count) * CGFloat(viewWidth)
-        v.scrollView.contentSize = CGSize(width: scrollableWidth, height: 0)
-        
+
         // Build headers
         for (index, c) in controllers.enumerated() {
             let menuItem = YPMenuItem()
@@ -76,7 +97,8 @@ open class YPBottomPager: UIViewController, UIScrollViewDelegate {
                 menuItem.textLabel.text = c.title?.capitalized
             }
             menuItem.button.tag = index
-            menuItem.button.addTarget(self,
+            menuItem.button.addTarget(
+                self,
                                       action: #selector(tabTapped(_:)),
                                       for: .touchUpInside)
             v.header.menuItems.append(menuItem)
@@ -102,7 +124,7 @@ open class YPBottomPager: UIViewController, UIScrollViewDelegate {
     }
     
     func showPage(_ page: Int, animated: Bool = true) {
-        let x = CGFloat(page) * UIScreen.main.bounds.width
+        let x = CGFloat(page) * v.scrollView.bounds.width
         v.scrollView.setContentOffset(CGPoint(x: x, y: 0), animated: animated)
         selectPage(page)
     }
@@ -125,7 +147,7 @@ open class YPBottomPager: UIViewController, UIScrollViewDelegate {
     
     func startOnPage(_ page: Int) {
         currentPage = page
-        let x = CGFloat(page) * UIScreen.main.bounds.width
+        let x = CGFloat(page) * v.scrollView.bounds.width
         v.scrollView.setContentOffset(CGPoint(x: x, y: 0), animated: false)
         //select menut item and deselect others
         for mi in v.header.menuItems {
