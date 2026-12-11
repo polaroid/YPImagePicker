@@ -62,20 +62,22 @@ open class YPBottomPager: UIViewController, UIScrollViewDelegate {
     }
     
     func reload() {
+        let content = v.scrollView.contentLayoutGuide
+        let viewport = v.scrollView.frameLayoutGuide
+        // Keep this a horizontal pager. A vertical content extent also changes
+        // UIKit's navigation-bar scroll-edge treatment on existing phones.
+        content.heightAnchor.constraint(equalToConstant: 0).isActive = true
         var previousView: UIView?
         for (index, c) in controllers.enumerated() {
             c.willMove(toParent: self)
             addChild(c)
             v.scrollView.subviews(c.view)
             c.didMove(toParent: self)
-            let content = v.scrollView.contentLayoutGuide
-            let viewport = v.scrollView.frameLayoutGuide
             NSLayoutConstraint.activate([
                 c.view.leftAnchor.constraint(
                     equalTo: previousView?.rightAnchor ?? content.leftAnchor
                 ),
-                c.view.topAnchor.constraint(equalTo: content.topAnchor),
-                c.view.bottomAnchor.constraint(equalTo: content.bottomAnchor),
+                c.view.topAnchor.constraint(equalTo: viewport.topAnchor),
                 c.view.widthAnchor.constraint(equalTo: viewport.widthAnchor),
                 c.view.heightAnchor.constraint(equalTo: viewport.heightAnchor)
             ])
@@ -84,7 +86,7 @@ open class YPBottomPager: UIViewController, UIScrollViewDelegate {
                 c.view.rightAnchor.constraint(equalTo: content.rightAnchor).isActive = true
             }
         }
-        
+
         // Build headers
         for (index, c) in controllers.enumerated() {
             let menuItem = YPMenuItem()
@@ -95,7 +97,8 @@ open class YPBottomPager: UIViewController, UIScrollViewDelegate {
                 menuItem.textLabel.text = c.title?.capitalized
             }
             menuItem.button.tag = index
-            menuItem.button.addTarget(self,
+            menuItem.button.addTarget(
+                self,
                                       action: #selector(tabTapped(_:)),
                                       for: .touchUpInside)
             v.header.menuItems.append(menuItem)

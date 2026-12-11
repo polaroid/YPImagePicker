@@ -29,6 +29,7 @@ final class AdaptiveLibraryLayoutTests: XCTestCase {
                 )
             }
             XCTAssertEqual(pager.v.scrollView.contentSize.width, width * 2, accuracy: 0.01)
+            XCTAssertEqual(pager.v.scrollView.contentSize.height, 0, accuracy: 0.01)
             pager.showPage(1, animated: false)
             XCTAssertEqual(pager.v.scrollView.contentOffset.x, width, accuracy: 0.01)
         }
