@@ -88,12 +88,32 @@ extension YPPhotoCapture {
     }
     
     func setupPreview() {
-        videoLayer = AVCaptureVideoPreviewLayer(session: session)
         DispatchQueue.main.async {
-            self.videoLayer.frame = self.previewView.bounds
+            self.videoLayer = AVCaptureVideoPreviewLayer(session: self.session)
             self.videoLayer.videoGravity = AVLayerVideoGravity.resizeAspectFill
             self.previewView.layer.addSublayer(self.videoLayer)
+            self.updatePreviewLayout()
+            self.configureRotation()
         }
+    }
+
+    func updatePreviewLayout() {
+        guard let videoLayer = videoLayer, let previewView = previewView else { return }
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        videoLayer.frame = previewView.bounds
+        CATransaction.commit()
+    }
+
+    private func configureRotation() {
+        guard #available(iOS 17.0, *), let device = device, let videoLayer = videoLayer else {
+            return
+        }
+        rotationHandler = YPPhotoRotationCoordinator(
+            device: device,
+            previewLayer: videoLayer,
+            output: output
+        )
     }
     
     // MARK: - Focus
@@ -108,6 +128,7 @@ extension YPPhotoCapture {
         sessionQueue.async { [weak self] in
             self?.flip()
             DispatchQueue.main.async {
+                self?.configureRotation()
                 completion()
             }
         }
@@ -126,6 +147,10 @@ extension YPPhotoCapture {
     // MARK: - Orientation
     
     func setCurrentOrienation() {
+        if let rotationHandler = rotationHandler {
+            rotationHandler.prepareCapture()
+            return
+        }
         let connection = output.connection(with: .video)
         let orientation = UIDevice.current.orientation
         switch orientation {

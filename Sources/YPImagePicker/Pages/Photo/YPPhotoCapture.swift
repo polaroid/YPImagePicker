@@ -32,6 +32,7 @@ protocol YPPhotoCapture: AnyObject {
     var session: AVCaptureSession { get }
     var output: AVCaptureOutput { get }
     var deviceInput: AVCaptureDeviceInput? { get set }
+    var rotationHandler: YPPhotoRotationHandling? { get set }
     func configure()
 }
 

@@ -22,6 +22,7 @@ class PostiOS10PhotoCapture: NSObject, YPPhotoCapture, AVCapturePhotoCaptureDele
     var isPreviewSetup: Bool = false
     var previewView: UIView!
     var videoLayer: AVCaptureVideoPreviewLayer!
+    var rotationHandler: YPPhotoRotationHandling?
     var currentFlashMode: YPFlashMode = .off
     var hasFlash: Bool {
         guard let device = device else { return false }

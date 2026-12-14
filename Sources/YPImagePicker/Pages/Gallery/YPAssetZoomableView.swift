@@ -26,6 +26,7 @@ final class YPAssetZoomableView: UIScrollView {
     public var minWidth: CGFloat? = YPConfig.library.minWidthForItem
     
     fileprivate var currentAsset: PHAsset?
+    private var assetViewportSize = CGSize.zero
     
     // Image view of the asset for convenience. Can be video preview image view or photo image view.
     public var assetImageView: UIImageView {
@@ -131,12 +132,14 @@ final class YPAssetZoomableView: UIScrollView {
     }
     
     fileprivate func setAssetFrame(`for` view: UIView, with image: UIImage) {
+        assetViewportSize = bounds.size
         // Reseting the previous scale
         self.minimumZoomScale = 1
         self.zoomScale = 1
         
-        // Calculating and setting the image view frame depending on screenWidth
-        let screenWidth: CGFloat = UIScreen.main.bounds.width
+        // The picker can be presented in a sheet narrower than its display.
+        let screenWidth = bounds.width
+        guard screenWidth > 0 else { return }
         let w = image.size.width
         let h = image.size.height
 
@@ -219,6 +222,32 @@ final class YPAssetZoomableView: UIScrollView {
     
     override func layoutSubviews() {
         super.layoutSubviews()
+        if assetViewportSize != bounds.size, bounds.width > 0, let image = assetImageView.image {
+            let assetView = isVideoMode ? videoView : photoImageView
+            let oldFrame = assetView.frame
+            let oldSize = assetViewportSize
+            let previousZoom = zoomScale
+            let center = CGPoint(
+                x: oldFrame.width > 0
+                    ? (contentOffset.x + oldSize.width / 2 - oldFrame.minX) / oldFrame.width : 0.5,
+                y: oldFrame.height > 0
+                    ? (contentOffset.y + oldSize.height / 2 - oldFrame.minY) / oldFrame.height : 0.5
+            )
+            setAssetFrame(for: assetView, with: image)
+            setZoomScale(
+                min(maximumZoomScale, max(minimumZoomScale, previousZoom)),
+                animated: false
+            )
+            centerAssetView()
+            let offset = CGPoint(
+                x: assetView.frame.minX + center.x * assetView.frame.width - bounds.width / 2,
+                y: assetView.frame.minY + center.y * assetView.frame.height - bounds.height / 2
+            )
+            contentOffset = CGPoint(
+                x: min(max(0, contentSize.width - bounds.width), max(0, offset.x)),
+                y: min(max(0, contentSize.height - bounds.height), max(0, offset.y))
+            )
+        }
         myDelegate?.ypAssetZoomableViewDidLayoutSubviews(self)
     }
 }

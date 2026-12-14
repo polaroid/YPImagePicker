@@ -43,6 +43,11 @@ public class YPCameraVC: UIViewController, UIGestureRecognizerDelegate, YPPermis
         YPHelper.changeBackButtonIcon(self)
         YPHelper.changeBackButtonTitle(self)
     }
+
+    override public func viewDidLayoutSubviews() {
+        super.viewDidLayoutSubviews()
+        photoCapture.updatePreviewLayout()
+    }
     
     func start() {
         doAfterPermissionCheck { [weak self] in
@@ -132,37 +137,26 @@ public class YPCameraVC: UIViewController, UIGestureRecognizerDelegate, YPPermis
     }
     
     func cropImageToSquare(_ image: UIImage) -> UIImage {
-        let orientation: UIDeviceOrientation = UIDevice.current.orientation
-        var imageWidth = image.size.width
-        var imageHeight = image.size.height
-        switch orientation {
-        case .landscapeLeft, .landscapeRight:
-            // Swap width and height if orientation is landscape
-            imageWidth = image.size.height
-            imageHeight = image.size.width
-        default:
-            break
-        }
-        
-        // The center coordinate along Y axis
-        let rcy = imageHeight * 0.5
-        let rect = CGRect(x: rcy - imageWidth * 0.5, y: 0, width: imageWidth, height: imageWidth)
-        let imageRef = image.cgImage?.cropping(to: rect)
-        return UIImage(cgImage: imageRef!, scale: 1.0, orientation: image.imageOrientation)
+        guard let pixels = image.cgImage else { return image }
+        let side = min(pixels.width, pixels.height)
+        let rect = CGRect(
+            x: (pixels.width - side) / 2,
+            y: (pixels.height - side) / 2,
+            width: side,
+            height: side
+        )
+        guard let cropped = pixels.cropping(to: rect) else { return image }
+        return UIImage(cgImage: cropped, scale: image.scale, orientation: image.imageOrientation)
     }
     
     // Used when image is taken from the front camera.
     func flipImage(image: UIImage!) -> UIImage! {
         let imageSize: CGSize = image.size
-        UIGraphicsBeginImageContextWithOptions(imageSize, true, 1.0)
+        UIGraphicsBeginImageContextWithOptions(imageSize, true, image.scale)
         let ctx = UIGraphicsGetCurrentContext()!
-        ctx.rotate(by: CGFloat(Double.pi/2.0))
-        ctx.translateBy(x: 0, y: -imageSize.width)
-        ctx.scaleBy(x: imageSize.height/imageSize.width, y: imageSize.width/imageSize.height)
-        ctx.draw(image.cgImage!, in: CGRect(x: 0.0,
-                                            y: 0.0,
-                                            width: imageSize.width,
-                                            height: imageSize.height))
+        ctx.translateBy(x: imageSize.width, y: 0)
+        ctx.scaleBy(x: -1, y: 1)
+        image.draw(in: CGRect(origin: .zero, size: imageSize))
         let newImage: UIImage = UIGraphicsGetImageFromCurrentImageContext()!
         UIGraphicsEndImageContext()
         return newImage
